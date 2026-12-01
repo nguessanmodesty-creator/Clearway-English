@@ -1,0 +1,25 @@
+# Base44 dev environment — serves the static Clearway English app straight from
+# the cloned source on host port 3000. No build step: edits to index.html are
+# picked up on the next refresh.
+#
+# python -m http.server is used instead of nginx because the sandbox checkout is
+# root-owned and mode 700, which an nginx worker (uid nginx) cannot read.
+services:
+  web:
+    image: python:3.12-slim
+    restart: on-failure
+    working_dir: /app
+    command:
+      ["python", "-m", "http.server", "3000", "--bind", "0.0.0.0", "--directory", "/app"]
+    ports:
+      - "3000:3000"
+    volumes:
+      # the whole checkout, exactly like the GitHub Pages workflow deploys it
+      - ${BASE44_PROJECT_ROOT}:/app:ro
+    healthcheck:
+      test:
+        ["CMD-SHELL", "python -c \"import urllib.request;urllib.request.urlopen('http://127.0.0.1:3000/index.html',timeout=5).read(1)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
